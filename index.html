@@ -1,0 +1,1170 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>TEXAID – Übergabeprotokoll Wechselbrücken-Stellplätze</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js"></script>
+  <style>
+    @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap');
+    body { font-family: 'Inter', system-ui, -apple-system, sans-serif; }
+    .sig-canvas { touch-action: none; cursor: crosshair; }
+    @media print {
+      .no-print { display: none !important; }
+      body { background: #fff !important; }
+      @page { size: A4 portrait; margin: 10mm; }
+    }
+  </style>
+</head>
+<body class="bg-slate-100 text-slate-800 min-h-screen flex flex-col">
+
+  <!-- TOP NAVBAR -->
+  <header class="bg-[#E30613] text-white shadow-md sticky top-0 z-40 no-print">
+    <div class="max-w-6xl mx-auto px-4 py-3 flex flex-wrap items-center justify-between gap-3">
+      <div class="flex items-center gap-3">
+        <!-- TEXAID Logo: weiße Schrift rot umrahmt -->
+        <div class="bg-[#E30613] border-2 border-white px-2.5 py-1 rounded flex items-center justify-center shadow-sm">
+          <svg class="h-6 w-auto" viewBox="84.073 88.651 430.743 113.662" xmlns="http://www.w3.org/2000/svg" aria-label="TEXAID Logo">
+            <path fill="#FFFFFF" d="M277.354,88.751l-12.23,27.355l-11.02-27.355h-32.05l26.687,58.113l-26.813,55.448h29.989l11.491-26.291l10.878,26.166h32.38l-26.878-57.201l27.69-56.236H277.354z M84.073,114.749h22.613c0,0-0.053,58.778-0.08,87.347c9.938,0.188,19.953-0.201,30.527,0c-0.021-29.523-0.062-87.347-0.062-87.347h20.598v-26H84.073V114.749z M163.667,202.061l54,0.004v-25.08h-24.868v-18.676h24.512v-24.351h-24.512v-19.059h24.868v-26.15h-54V202.061z M514.434,119.772c-0.164-8.17-3.258-15.512-9.411-21.326c-7.423-7.014-16.601-9.299-26.347-9.525c-13.149-0.303-41.836-0.191-41.836-0.191l-0.016,75.583l15.621-6.979l15.221,6.801v-48.624l5.225,0.609c0,0,10.701,2.156,10.91,10.275c0.336,13.123,0.426,25.854,0.117,38.98c-0.229,9.854-13.57,11.688-13.57,11.688h-2.682l-15.387-7.108l-15.479,6.989l-0.002,0.935l0.008,24.33c0,0,20.726,0.127,31.064-0.067c6.619-0.123,13.346-0.066,19.832-1.201c16.047-2.806,25.992-11.15,26.664-27.375C515.104,155.659,514.793,137.698,514.434,119.772z M396.635,202.124h29.187l0.002-113.395h-29.191L396.635,202.124z M365.344,92.351c-1.793-2.555-3.721-3.557-6.938-3.613c-6.572-0.113-13.238-0.109-19.531-0.027c-1.695,0.021-4.207,1.379-5.02,2.74c-5.047,8.48-10.506,16.838-14.396,25.857c-12.084,28.018-10.725,84.816-10.725,84.816h29.399c0,0,0.253-14.524,0.166-22.586c7.539,0.019,14.273,0.028,22.156,0.045c-0.16,8.166-0.041,22.479-0.041,22.479l29.756,0.064c0,0-1.09-34.918-2.979-53.504C385.107,128.06,377.275,109.321,365.344,92.351z M340.68,150.257c0.33-9.635,3.975-18.467,8.373-27.953c4.92,9.254,8.049,18.338,8.709,27.766C351.945,150.132,346.408,150.194,340.68,150.257z"/>
+          </svg>
+        </div>
+        <div>
+          <h1 class="font-bold text-base sm:text-lg leading-tight">Übergabeprotokoll</h1>
+          <p class="text-xs text-red-100">Wechselbrücken-Stellplätze • Rückgabe & PDF-Archiv</p>
+        </div>
+      </div>
+
+      <div class="flex flex-wrap items-center gap-2">
+        <!-- Firebase Live Status Badge -->
+        <button id="btnDbSettings" type="button" title="Firebase Datenbank-URL anpassen" class="flex items-center gap-1.5 bg-black/25 hover:bg-black/35 px-2.5 py-1.5 rounded-lg text-xs font-medium transition">
+          <span id="syncDot" class="w-2.5 h-2.5 rounded-full bg-amber-300 animate-pulse"></span>
+          <span id="syncLabel">Verbinde Cloud...</span>
+        </button>
+
+        <nav class="flex bg-black/20 p-1 rounded-lg text-xs sm:text-sm font-semibold">
+          <button id="tabFormBtn" type="button" class="px-3 py-1.5 rounded-md bg-white text-[#E30613] shadow-sm transition">Neues Protokoll</button>
+          <button id="tabArchiveBtn" type="button" class="px-3 py-1.5 rounded-md text-white hover:bg-white/10 transition flex items-center gap-1.5">
+            <span>PDF-Archiv</span>
+            <span id="archiveBadge" class="bg-white text-[#E30613] text-[11px] font-bold px-1.5 py-0.2 rounded-full">0</span>
+          </button>
+        </nav>
+
+        <button id="btnDownloadDoc" type="button" class="bg-white/15 hover:bg-white/25 border border-white/40 text-white px-3 py-1.5 rounded-lg text-xs font-semibold transition">
+          Word (.doc)
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <!-- FIREBASE URL MODAL -->
+  <div id="dbModal" class="fixed inset-0 bg-slate-900/60 hidden items-center justify-center z-50 p-4">
+    <div class="bg-white rounded-xl max-w-lg w-full p-6 shadow-2xl border border-slate-200">
+      <div class="flex items-center justify-between border-b pb-3 mb-4">
+        <h3 class="font-bold text-slate-900 text-base">Firebase Realtime Database Verbindung</h3>
+        <button id="closeDbModal" type="button" class="text-slate-400 hover:text-slate-700 font-bold text-lg">&times;</button>
+      </div>
+      <p class="text-xs text-slate-600 mb-3 leading-relaxed">
+        Alle Kolleginnen und Kollegen mit dem GitHub-Link greifen über diese Firebase Realtime Database auf denselben Archivstand zu. Falls du die Datenbank in der Firebase Console in einer bestimmten Region angelegt hast, kannst du hier die URL prüfen oder anpassen:
+      </p>
+      <label class="block text-xs font-semibold text-slate-700 mb-1">Realtime Database URL</label>
+      <input id="inputDbUrl" type="url" class="w-full border border-slate-300 rounded-lg px-3 py-2 text-xs font-mono mb-3 focus:ring-2 focus:ring-[#E30613] focus:outline-none" />
+      <div class="flex flex-wrap gap-2 mb-4">
+        <button type="button" class="preset-url text-[11px] bg-slate-100 hover:bg-slate-200 px-2.5 py-1 rounded border border-slate-300" data-url="https://uebergabeprotokoll-1efa7-default-rtdb.europe-west1.firebasedatabase.app">Europa (europe-west1)</button>
+        <button type="button" class="preset-url text-[11px] bg-slate-100 hover:bg-slate-200 px-2.5 py-1 rounded border border-slate-300" data-url="https://uebergabeprotokoll-1efa7-default-rtdb.firebaseio.com">Standard (US / firebaseio.com)</button>
+      </div>
+      <div id="dbModalStatus" class="text-xs p-2.5 rounded-lg bg-slate-50 border border-slate-200 text-slate-700 mb-4"></div>
+      <div class="flex justify-end gap-2">
+        <button id="saveDbUrlBtn" type="button" class="bg-[#E30613] hover:bg-red-700 text-white px-4 py-2 rounded-lg text-xs font-semibold">Speichern & Verbinden</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- MAIN CONTENT -->
+  <main class="flex-1 max-w-5xl w-full mx-auto px-4 py-6">
+
+    <!-- VIEW 1: FORMULAR -->
+    <section id="viewForm" class="space-y-6">
+      <div class="bg-white rounded-xl shadow-sm border border-slate-200 p-5 sm:p-7">
+
+        <!-- Dokumentenkopf -->
+        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4 border-b-2 border-[#E30613] pb-4 mb-5">
+          <div>
+            <span class="inline-block text-[11px] font-bold uppercase tracking-wider text-[#E30613] bg-red-50 px-2 py-0.5 rounded mb-1">Mietverhältnis-Beendigung</span>
+            <h2 class="text-xl sm:text-2xl font-extrabold text-slate-900">ÜBERGABEPROTOKOLL</h2>
+            <p class="text-xs sm:text-sm text-slate-500">Rückgabe von Wechselbrücken-Stellplätzen nach Kündigung</p>
+          </div>
+          <div class="flex flex-col items-start sm:items-end">
+            <div class="bg-[#E30613] border-2 border-[#E30613] px-4 py-2 rounded-md shadow-sm">
+              <svg class="h-8 w-auto" viewBox="84.073 88.651 430.743 113.662" xmlns="http://www.w3.org/2000/svg">
+                <path fill="#FFFFFF" d="M277.354,88.751l-12.23,27.355l-11.02-27.355h-32.05l26.687,58.113l-26.813,55.448h29.989l11.491-26.291l10.878,26.166h32.38l-26.878-57.201l27.69-56.236H277.354z M84.073,114.749h22.613c0,0-0.053,58.778-0.08,87.347c9.938,0.188,19.953-0.201,30.527,0c-0.021-29.523-0.062-87.347-0.062-87.347h20.598v-26H84.073V114.749z M163.667,202.061l54,0.004v-25.08h-24.868v-18.676h24.512v-24.351h-24.512v-19.059h24.868v-26.15h-54V202.061z M514.434,119.772c-0.164-8.17-3.258-15.512-9.411-21.326c-7.423-7.014-16.601-9.299-26.347-9.525c-13.149-0.303-41.836-0.191-41.836-0.191l-0.016,75.583l15.621-6.979l15.221,6.801v-48.624l5.225,0.609c0,0,10.701,2.156,10.91,10.275c0.336,13.123,0.426,25.854,0.117,38.98c-0.229,9.854-13.57,11.688-13.57,11.688h-2.682l-15.387-7.108l-15.479,6.989l-0.002,0.935l0.008,24.33c0,0,20.726,0.127,31.064-0.067c6.619-0.123,13.346-0.066,19.832-1.201c16.047-2.806,25.992-11.15,26.664-27.375C515.104,155.659,514.793,137.698,514.434,119.772z M396.635,202.124h29.187l0.002-113.395h-29.191L396.635,202.124z M365.344,92.351c-1.793-2.555-3.721-3.557-6.938-3.613c-6.572-0.113-13.238-0.109-19.531-0.027c-1.695,0.021-4.207,1.379-5.02,2.74c-5.047,8.48-10.506,16.838-14.396,25.857c-12.084,28.018-10.725,84.816-10.725,84.816h29.399c0,0,0.253-14.524,0.166-22.586c7.539,0.019,14.273,0.028,22.156,0.045c-0.16,8.166-0.041,22.479-0.041,22.479l29.756,0.064c0,0-1.09-34.918-2.979-53.504C385.107,128.06,377.275,109.321,365.344,92.351z M340.68,150.257c0.33-9.635,3.975-18.467,8.373-27.953c4.92,9.254,8.049,18.338,8.709,27.766C351.945,150.132,346.408,150.194,340.68,150.257z"/>
+              </svg>
+            </div>
+            <span class="text-[10px] text-slate-400 mt-1">PDF-Ausgabe: 1 Seite DIN A4</span>
+          </div>
+        </div>
+
+        <!-- Metadaten -->
+        <div class="grid grid-cols-1 sm:grid-cols-3 gap-3 bg-slate-50 p-3.5 rounded-lg border border-slate-200 mb-6">
+          <div>
+            <label class="block text-xs font-semibold text-slate-600 mb-1">Protokoll-Nr.</label>
+            <input id="protokollNr" type="text" class="w-full bg-white border border-slate-300 rounded-md px-3 py-1.5 text-sm font-mono focus:ring-2 focus:ring-[#E30613] focus:outline-none" />
+          </div>
+          <div>
+            <label class="block text-xs font-semibold text-slate-600 mb-1">Übergabedatum *</label>
+            <input id="uebergabeDatum" type="date" class="w-full bg-white border border-slate-300 rounded-md px-3 py-1.5 text-sm focus:ring-2 focus:ring-[#E30613] focus:outline-none" />
+          </div>
+          <div>
+            <label class="block text-xs font-semibold text-slate-600 mb-1">Uhrzeit</label>
+            <input id="uebergabeZeit" type="time" class="w-full bg-white border border-slate-300 rounded-md px-3 py-1.5 text-sm focus:ring-2 focus:ring-[#E30613] focus:outline-none" />
+          </div>
+        </div>
+
+        <!-- 1. Vertragsparteien & Standortdaten -->
+        <div class="mb-6">
+          <h3 class="text-sm font-bold uppercase tracking-wide text-[#E30613] border-b border-red-200 pb-1.5 mb-3">1. Vertragsparteien & Standortdaten</h3>
+          <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+            <div class="bg-slate-50/70 p-3.5 rounded-lg border border-slate-200 space-y-2.5">
+              <div class="text-xs font-bold text-slate-700">Mieterin (Rückgebende Partei – TEXAID)</div>
+              <input id="mieterGesellschaft" type="text" value="TEXAID Deutschland GmbH" placeholder="Gesellschaft / Niederlassung" class="w-full bg-white border border-slate-300 rounded px-2.5 py-1.5 text-sm" />
+              <input id="mieterKontakt" type="text" placeholder="Ansprechpartner/in vor Ort" class="w-full bg-white border border-slate-300 rounded px-2.5 py-1.5 text-sm" />
+              <input id="mieterTelMail" type="text" placeholder="Telefon / E-Mail" class="w-full bg-white border border-slate-300 rounded px-2.5 py-1.5 text-sm" />
+            </div>
+
+            <div class="bg-slate-50/70 p-3.5 rounded-lg border border-slate-200 space-y-2.5">
+              <div class="text-xs font-bold text-slate-700">Vermieter / Eigentümer / Verwalter</div>
+              <input id="vermieterFirma" type="text" placeholder="Firma / Name des Vermieters *" class="w-full bg-white border border-slate-300 rounded px-2.5 py-1.5 text-sm" />
+              <input id="vermieterKontakt" type="text" placeholder="Ansprechpartner/in vor Ort" class="w-full bg-white border border-slate-300 rounded px-2.5 py-1.5 text-sm" />
+              <input id="vermieterTelMail" type="text" placeholder="Telefon / E-Mail" class="w-full bg-white border border-slate-300 rounded px-2.5 py-1.5 text-sm" />
+            </div>
+          </div>
+
+          <div class="grid grid-cols-1 md:grid-cols-2 gap-4 mt-3">
+            <div class="space-y-2">
+              <label class="block text-xs font-semibold text-slate-700">Standort / Objektanschrift *</label>
+              <input id="standortAdresse" type="text" placeholder="Straße, Hausnr., PLZ, Ort *" class="w-full border border-slate-300 rounded px-3 py-1.5 text-sm" />
+              <input id="stellplatzInfo" type="text" placeholder="Stellplatz-Nr. / Parzelle / Fläche (m²)" class="w-full border border-slate-300 rounded px-3 py-1.5 text-sm" />
+            </div>
+            <div class="space-y-2">
+              <label class="block text-xs font-semibold text-slate-700">Mietvertrags- & Kündigungsdaten</label>
+              <div class="grid grid-cols-3 gap-2">
+                <div>
+                  <span class="block text-[10px] text-slate-500">Vertrag vom</span>
+                  <input id="vertragVom" type="date" class="w-full border border-slate-300 rounded px-2 py-1 text-xs" />
+                </div>
+                <div>
+                  <span class="block text-[10px] text-slate-500">Kündigung vom</span>
+                  <input id="kuendigungVom" type="date" class="w-full border border-slate-300 rounded px-2 py-1 text-xs" />
+                </div>
+                <div>
+                  <span class="block text-[10px] text-slate-500">Vertragsende</span>
+                  <input id="vertragsende" type="date" class="w-full border border-slate-300 rounded px-2 py-1 text-xs" />
+                </div>
+              </div>
+              <div class="pt-1">
+                <span class="block text-[11px] font-semibold text-slate-600 mb-1">Art der Flächenbefestigung:</span>
+                <div class="flex flex-wrap gap-3 text-xs">
+                  <label class="inline-flex items-center gap-1"><input type="checkbox" class="boden-chk accent-[#E30613]" value="Asphalt"> Asphalt</label>
+                  <label class="inline-flex items-center gap-1"><input type="checkbox" class="boden-chk accent-[#E30613]" value="Beton"> Beton</label>
+                  <label class="inline-flex items-center gap-1"><input type="checkbox" class="boden-chk accent-[#E30613]" value="Pflaster"> Pflaster</label>
+                  <label class="inline-flex items-center gap-1"><input type="checkbox" class="boden-chk accent-[#E30613]" value="Schotter"> Schotter</label>
+                  <input id="bodenSonstiges" type="text" placeholder="Sonstiges..." class="border border-slate-300 rounded px-2 py-0.5 text-xs w-28" />
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- 2. Zustandsprüfung -->
+        <div class="mb-6">
+          <h3 class="text-sm font-bold uppercase tracking-wide text-[#E30613] border-b border-red-200 pb-1.5 mb-3">2. Zustandsprüfung, Räumung & Mängelfeststellung</h3>
+          <div class="overflow-x-auto border border-slate-200 rounded-lg">
+            <table class="w-full text-left border-collapse text-xs sm:text-sm">
+              <thead>
+                <tr class="bg-slate-800 text-white text-xs">
+                  <th class="p-2.5">Prüfpunkt</th>
+                  <th class="p-2.5 text-center w-20">In Ordn.</th>
+                  <th class="p-2.5 text-center w-20">Mangel</th>
+                  <th class="p-2.5 w-1/3">Feststellungen / Bemerkungen</th>
+                </tr>
+              </thead>
+              <tbody id="checklistBody" class="divide-y divide-slate-200"></tbody>
+            </table>
+          </div>
+        </div>
+
+        <!-- 3. Schlüssel & Zählerstände -->
+        <div class="mb-6">
+          <h3 class="text-sm font-bold uppercase tracking-wide text-[#E30613] border-b border-red-200 pb-1.5 mb-3">3. Schlüssel, Zugangsmittel & Verbrauchsstände</h3>
+          <div class="grid grid-cols-1 md:grid-cols-3 gap-3">
+            <div class="border border-slate-200 rounded-lg p-3 bg-slate-50/50">
+              <div class="text-xs font-bold text-slate-700 mb-1.5">Tor-/Schrankenschlüssel & Transponder</div>
+              <input id="schluesselAnzahl" type="text" placeholder="z.B. 2 Stk. zurückgegeben" class="w-full bg-white border border-slate-300 rounded px-2.5 py-1 text-xs mb-1.5" />
+              <select id="schluesselStatus" class="w-full bg-white border border-slate-300 rounded px-2 py-1 text-xs">
+                <option value="Vollständig zurückgegeben">Vollständig zurückgegeben</option>
+                <option value="Nicht zutreffend">Nicht zutreffend</option>
+                <option value="Fehlmenge (siehe Bemerkung)">Fehlmenge (siehe Bemerkung)</option>
+              </select>
+            </div>
+            <div class="border border-slate-200 rounded-lg p-3 bg-slate-50/50">
+              <div class="text-xs font-bold text-slate-700 mb-1.5">Zugangscodes / Fernbedienungen</div>
+              <input id="codesAnzahl" type="text" placeholder="z.B. Code deaktiviert / 1 Sender" class="w-full bg-white border border-slate-300 rounded px-2.5 py-1 text-xs mb-1.5" />
+              <select id="codesStatus" class="w-full bg-white border border-slate-300 rounded px-2 py-1 text-xs">
+                <option value="Bestätigt / gelöscht">Bestätigt / gelöscht</option>
+                <option value="Nicht zutreffend">Nicht zutreffend</option>
+              </select>
+            </div>
+            <div class="border border-slate-200 rounded-lg p-3 bg-slate-50/50">
+              <div class="text-xs font-bold text-slate-700 mb-1.5">Strom- / Wasserzähler (falls vorhanden)</div>
+              <input id="zaehlerStand" type="text" placeholder="Zählerstand (kWh / m³)" class="w-full bg-white border border-slate-300 rounded px-2.5 py-1 text-xs mb-1.5" />
+              <input id="zaehlerNr" type="text" placeholder="Zähler-Nr. / Nicht vorhanden" class="w-full bg-white border border-slate-300 rounded px-2.5 py-1 text-xs" />
+            </div>
+          </div>
+        </div>
+
+        <!-- 4. Mängelbeseitigung, Fotos, Kaution & Schlussklausel -->
+        <div class="mb-6">
+          <h3 class="text-sm font-bold uppercase tracking-wide text-[#E30613] border-b border-red-200 pb-1.5 mb-3">4. Mängelbeseitigung, Fotodokumentation & Schlussbestimmungen</h3>
+          <div class="space-y-3 bg-slate-50 p-4 rounded-lg border border-slate-200 text-xs sm:text-sm">
+            <div class="flex flex-wrap items-center gap-4">
+              <label class="inline-flex items-center gap-1.5 font-semibold">
+                <input type="radio" name="maengelGesamt" value="keine" checked class="accent-[#E30613]"> Keine Mängel festgestellt – vertragsgemäße Rücknahme
+              </label>
+              <label class="inline-flex items-center gap-1.5 font-semibold text-red-700">
+                <input type="radio" name="maengelGesamt" value="vorhanden" class="accent-[#E30613]"> Mängelbeseitigung durch TEXAID bis:
+              </label>
+              <input id="nachbesserungFrist" type="date" class="bg-white border border-slate-300 rounded px-2 py-1 text-xs" />
+            </div>
+            <textarea id="maengelDetails" rows="2" placeholder="Konkrete Beschreibung vereinbarter Restarbeiten oder Mängel (falls zutreffend)..." class="w-full bg-white border border-slate-300 rounded px-3 py-1.5 text-xs"></textarea>
+
+            <div class="grid grid-cols-1 md:grid-cols-2 gap-3 pt-1">
+              <div class="bg-white p-3 rounded border border-slate-200">
+                <div class="font-semibold text-xs text-slate-700 mb-1">Mietsicherheit / Kaution / Bürgschaft</div>
+                <select id="kautionStatus" class="w-full border border-slate-300 rounded px-2 py-1 text-xs mb-1.5">
+                  <option value="Keine Sicherheit hinterlegt">Keine Sicherheit hinterlegt</option>
+                  <option value="Kaution / Bürgschaft wird unverzüglich freigegeben">Kaution / Bürgschaft wird unverzüglich freigegeben</option>
+                  <option value="Einbehalt bis Mängelbeseitigung">Teilweiser Einbehalt bis Mängelbeseitigung</option>
+                </select>
+                <input id="kautionBetrag" type="text" placeholder="Betrag in EUR (optional)" class="w-full border border-slate-300 rounded px-2 py-1 text-xs" />
+              </div>
+
+              <div class="bg-white p-3 rounded border border-slate-200">
+                <div class="flex items-center justify-between mb-1">
+                  <span class="font-semibold text-xs text-slate-700">Beweisfotos (werden ab Seite 2 im PDF angehängt)</span>
+                  <label class="cursor-pointer bg-slate-800 hover:bg-slate-700 text-white text-[11px] font-semibold px-2.5 py-1 rounded">
+                    + Fotos wählen
+                    <input id="photoInput" type="file" accept="image/*" multiple class="hidden" />
+                  </label>
+                </div>
+                <div id="photoPreviewGrid" class="grid grid-cols-3 gap-2 mt-2"></div>
+                <p id="photoHint" class="text-[11px] text-slate-400">Keine Fotos angehängt.</p>
+              </div>
+            </div>
+
+            <div class="bg-white p-3 rounded border border-slate-200 text-xs text-slate-600 leading-relaxed">
+              <strong class="text-slate-800">Abgeltungs- & Schlussklausel:</strong> Mit Unterzeichnung dieses Protokolls bestätigt der Vermieter die ordnungsgemäße Rückgabe des Mietobjekts. Vorbehaltlich der oben ausdrücklich aufgeführten Mängel bestehen keine weiteren Ansprüche des Vermieters aus dem Mietverhältnis wegen des Zustands der Mietsache.
+            </div>
+          </div>
+        </div>
+
+        <!-- 5. Unterschriften -->
+        <div>
+          <h3 class="text-sm font-bold uppercase tracking-wide text-[#E30613] border-b border-red-200 pb-1.5 mb-3">5. Ort, Datum & rechtsverbindliche Unterschriften (Seite 1 im PDF)</h3>
+          <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+            <!-- Signatur Mieter -->
+            <div class="border border-slate-300 rounded-lg p-3.5 bg-slate-50/60">
+              <div class="flex items-center justify-between mb-2">
+                <span class="text-xs font-bold text-slate-800">Für die Mieterin (TEXAID)</span>
+                <button type="button" id="clearSigMieter" class="text-[11px] text-red-600 hover:underline font-medium">Löschen</button>
+              </div>
+              <input id="ortDatumMieter" type="text" placeholder="Ort, Datum" class="w-full bg-white border border-slate-300 rounded px-2.5 py-1 text-xs mb-2" />
+              <div class="bg-white border border-dashed border-slate-400 rounded overflow-hidden">
+                <canvas id="canvasSigMieter" width="420" height="110" class="sig-canvas w-full h-28 block"></canvas>
+              </div>
+              <input id="nameDruckMieter" type="text" placeholder="Name in Druckbuchstaben *" class="w-full bg-white border border-slate-300 rounded px-2.5 py-1 text-xs mt-2" />
+            </div>
+
+            <!-- Signatur Vermieter -->
+            <div class="border border-slate-300 rounded-lg p-3.5 bg-slate-50/60">
+              <div class="flex items-center justify-between mb-2">
+                <span class="text-xs font-bold text-slate-800">Für den Vermieter / Eigentümer</span>
+                <button type="button" id="clearSigVermieter" class="text-[11px] text-red-600 hover:underline font-medium">Löschen</button>
+              </div>
+              <input id="ortDatumVermieter" type="text" placeholder="Ort, Datum" class="w-full bg-white border border-slate-300 rounded px-2.5 py-1 text-xs mb-2" />
+              <div class="bg-white border border-dashed border-slate-400 rounded overflow-hidden">
+                <canvas id="canvasSigVermieter" width="420" height="110" class="sig-canvas w-full h-28 block"></canvas>
+              </div>
+              <input id="nameDruckVermieter" type="text" placeholder="Name in Druckbuchstaben *" class="w-full bg-white border border-slate-300 rounded px-2.5 py-1 text-xs mt-2" />
+            </div>
+          </div>
+        </div>
+
+        <!-- Aktionsleiste -->
+        <div class="mt-6 pt-4 border-t border-slate-200 flex flex-wrap items-center justify-between gap-3 no-print">
+          <button id="btnResetForm" type="button" class="px-4 py-2 rounded-lg border border-slate-300 text-slate-700 hover:bg-slate-100 text-xs font-semibold">
+            Formular leeren
+          </button>
+          <div class="flex flex-wrap gap-2.5">
+            <button id="btnPreviewPdf" type="button" class="px-4 py-2.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-white text-xs sm:text-sm font-semibold shadow-sm">
+              PDF-Vorschau laden
+            </button>
+            <button id="btnSaveAndPdf" type="button" class="px-5 py-2.5 rounded-lg bg-[#E30613] hover:bg-red-700 text-white text-xs sm:text-sm font-bold shadow-md">
+              Abschließen, in Cloud-Archiv speichern & PDF laden
+            </button>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- VIEW 2: ARCHIV -->
+    <section id="viewArchive" class="hidden space-y-4">
+      <div class="bg-white rounded-xl shadow-sm border border-slate-200 p-5">
+        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 border-b border-slate-200 pb-4 mb-4">
+          <div>
+            <h2 class="text-lg font-extrabold text-slate-900">Gemeinsames PDF-Archiv (TEXAID)</h2>
+            <p class="text-xs text-slate-500">Live synchronisiert über Firebase – alle Teammitglieder sehen denselben Stand.</p>
+          </div>
+          <div class="flex flex-wrap gap-2">
+            <input id="archiveSearch" type="search" placeholder="Standort, Vermieter oder Nr. suchen..." class="border border-slate-300 rounded-lg px-3 py-1.5 text-xs w-56 focus:ring-2 focus:ring-[#E30613] focus:outline-none" />
+            <button id="btnExportZip" type="button" class="bg-slate-900 hover:bg-slate-800 text-white px-3.5 py-1.5 rounded-lg text-xs font-semibold">
+              Gesamtarchiv als ZIP (PDFs + CSV)
+            </button>
+          </div>
+        </div>
+
+        <div class="overflow-x-auto">
+          <table class="w-full text-left border-collapse text-xs sm:text-sm">
+            <thead>
+              <tr class="bg-slate-100 text-slate-700 text-xs border-b border-slate-200">
+                <th class="p-2.5">Protokoll-Nr.</th>
+                <th class="p-2.5">Datum</th>
+                <th class="p-2.5">Standort / Stellplatz</th>
+                <th class="p-2.5">Vermieter</th>
+                <th class="p-2.5">Status</th>
+                <th class="p-2.5 text-right">Aktionen</th>
+              </tr>
+            </thead>
+            <tbody id="archiveTableBody" class="divide-y divide-slate-200"></tbody>
+          </table>
+        </div>
+        <div id="archiveEmpty" class="text-center py-10 text-xs text-slate-400">
+          Noch keine Übergabeprotokolle im Archiv vorhanden.
+        </div>
+      </div>
+    </section>
+
+  </main>
+
+  <!-- FIREBASE + APP LOGIC -->
+  <script type="module">
+    import { initializeApp } from "https://www.gstatic.com/firebasejs/11.0.2/firebase-app.js";
+    import { getDatabase, ref, set, onValue, remove } from "https://www.gstatic.com/firebasejs/11.0.2/firebase-database.js";
+
+    const DEFAULT_DB_URL = "https://uebergabeprotokoll-1efa7-default-rtdb.europe-west1.firebasedatabase.app";
+    let currentDbUrl = localStorage.getItem("texaid_rtdb_url") || DEFAULT_DB_URL;
+
+    const baseConfig = {
+      apiKey: "AIzaSyBGQkt_ol0DXZ-1GokmX6hOWKoHpbHB13A",
+      authDomain: "uebergabeprotokoll-1efa7.firebaseapp.com",
+      databaseURL: currentDbUrl,
+      projectId: "uebergabeprotokoll-1efa7",
+      storageBucket: "uebergabeprotokoll-1efa7.firebasestorage.app",
+      messagingSenderId: "1008861552010",
+      appId: "1:1008861552010:web:101324c20fa0b9b907fc73",
+      measurementId: "G-K4CCM7SHDZ"
+    };
+
+    const app = initializeApp(baseConfig);
+    let db = getDatabase(app);
+
+    // Checklisten-Punkte
+    const CHECK_ITEMS = [
+      { id: "raeumung", title: "Vollständige Räumung", desc: "Alle Wechselbrücken, Stützbeine, Unterlegplatten & Betriebsmittel entfernt" },
+      { id: "boden", title: "Bodenbelag & Tragfähigkeit", desc: "Keine außergewöhnlichen Spurrinnen, Absenkungen oder Stützfuß-Schäden" },
+      { id: "umwelt", title: "Umwelt- & Bodenschutz", desc: "Frei von Öl-, Kraftstoff-, Hydraulik- oder Schmiermittelrückständen" },
+      { id: "sauberkeit", title: "Sauberkeit / Besenreinheit", desc: "Frei von Müll, Paletten, Folien, Textilresten oder Ablagerungen" },
+      { id: "einfriedung", title: "Einfriedung, Tore & Poller", desc: "Zäune, Schranken, Tore, Beleuchtung und Anfahrschutz unbeschädigt" },
+      { id: "schilder", title: "Markierungen & Beschilderung", desc: "Stellplatzmarkierungen intakt; TEXAID-Hinweisschilder demontiert" },
+      { id: "rueckbau", title: "Rückbau eigener Einbauten", desc: "Vereinbarte Rückbauten vollständig und fachgerecht ausgeführt" }
+    ];
+
+    let archivedRecords = [];
+    let attachedPhotos = [];
+    let editingId = null;
+
+    // Render Checklist
+    const checklistBody = document.getElementById("checklistBody");
+    CHECK_ITEMS.forEach((item, idx) => {
+      const tr = document.createElement("tr");
+      tr.className = idx % 2 === 0 ? "bg-white" : "bg-slate-50/60";
+      tr.innerHTML = `
+        <td class="p-2.5">
+          <div class="font-semibold text-slate-800 text-xs">${item.title}</div>
+          <div class="text-[11px] text-slate-500">${item.desc}</div>
+        </td>
+        <td class="p-2.5 text-center">
+          <input type="radio" name="chk_${item.id}" value="ok" checked class="accent-emerald-600 w-4 h-4">
+        </td>
+        <td class="p-2.5 text-center">
+          <input type="radio" name="chk_${item.id}" value="mangel" class="accent-[#E30613] w-4 h-4">
+        </td>
+        <td class="p-2.5">
+          <input type="text" id="note_${item.id}" placeholder="Bemerkung..." class="w-full border border-slate-300 rounded px-2 py-1 text-xs bg-white">
+        </td>
+      `;
+      checklistBody.appendChild(tr);
+    });
+
+    // Init Default Values
+    function initDefaults() {
+      const now = new Date();
+      const yyyy = now.getFullYear();
+      const mm = String(now.getMonth() + 1).padStart(2, "0");
+      const dd = String(now.getDate()).padStart(2, "0");
+      const hh = String(now.getHours()).padStart(2, "0");
+      const min = String(now.getMinutes()).padStart(2, "0");
+      document.getElementById("protokollNr").value = `TX-${yyyy}${mm}${dd}-${Math.floor(100 + Math.random() * 900)}`;
+      document.getElementById("uebergabeDatum").value = `${yyyy}-${mm}-${dd}`;
+      document.getElementById("uebergabeZeit").value = `${hh}:${min}`;
+      const deDate = `${dd}.${mm}.${yyyy}`;
+      document.getElementById("ortDatumMieter").value = `, ${deDate}`;
+      document.getElementById("ortDatumVermieter").value = `, ${deDate}`;
+    }
+    initDefaults();
+
+    // Signature Pad Helper
+    function setupSignaturePad(canvasId, clearBtnId) {
+      const canvas = document.getElementById(canvasId);
+      const ctx = canvas.getContext("2d");
+      ctx.strokeStyle = "#0f172a";
+      ctx.lineWidth = 2.2;
+      ctx.lineCap = "round";
+      ctx.lineJoin = "round";
+      let drawing = false;
+
+      const getPos = (e) => {
+        const rect = canvas.getBoundingClientRect();
+        const clientX = e.touches ? e.touches[0].clientX : e.clientX;
+        const clientY = e.touches ? e.touches[0].clientY : e.clientY;
+        return {
+          x: (clientX - rect.left) * (canvas.width / rect.width),
+          y: (clientY - rect.top) * (canvas.height / rect.height)
+        };
+      };
+
+      const start = (e) => {
+        e.preventDefault();
+        drawing = true;
+        const p = getPos(e);
+        ctx.beginPath();
+        ctx.moveTo(p.x, p.y);
+      };
+      const move = (e) => {
+        if (!drawing) return;
+        e.preventDefault();
+        const p = getPos(e);
+        ctx.lineTo(p.x, p.y);
+        ctx.stroke();
+      };
+      const stop = () => { drawing = false; };
+
+      canvas.addEventListener("mousedown", start);
+      canvas.addEventListener("mousemove", move);
+      window.addEventListener("mouseup", stop);
+      canvas.addEventListener("touchstart", start, { passive: false });
+      canvas.addEventListener("touchmove", move, { passive: false });
+      canvas.addEventListener("touchend", stop);
+
+      document.getElementById(clearBtnId).addEventListener("click", () => {
+        ctx.clearRect(0, 0, canvas.width, canvas.height);
+      });
+      return canvas;
+    }
+
+    const sigCanvasMieter = setupSignaturePad("canvasSigMieter", "clearSigMieter");
+    const sigCanvasVermieter = setupSignaturePad("canvasSigVermieter", "clearSigVermieter");
+
+    // Photo Compression & Upload
+    document.getElementById("photoInput").addEventListener("change", async (e) => {
+      const files = Array.from(e.target.files || []);
+      for (const file of files) {
+        const compressed = await compressImage(file, 900, 0.65);
+        attachedPhotos.push({ name: file.name, dataUrl: compressed, caption: file.name.replace(/\.[^/.]+$/, "") });
+      }
+      renderPhotoGrid();
+      e.target.value = "";
+    });
+
+    function compressImage(file, maxWidth, quality) {
+      return new Promise((resolve) => {
+        const reader = new FileReader();
+        reader.onload = (ev) => {
+          const img = new Image();
+          img.onload = () => {
+            const scale = Math.min(1, maxWidth / img.width);
+            const canvas = document.createElement("canvas");
+            canvas.width = img.width * scale;
+            canvas.height = img.height * scale;
+            const ctx = canvas.getContext("2d");
+            ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
+            resolve(canvas.toDataURL("image/jpeg", quality));
+          };
+          img.src = ev.target.result;
+        };
+        reader.readAsDataURL(file);
+      });
+    }
+
+    function renderPhotoGrid() {
+      const grid = document.getElementById("photoPreviewGrid");
+      const hint = document.getElementById("photoHint");
+      grid.innerHTML = "";
+      hint.style.display = attachedPhotos.length ? "none" : "block";
+      attachedPhotos.forEach((p, idx) => {
+        const div = document.createElement("div");
+        div.className = "relative border border-slate-200 rounded overflow-hidden bg-slate-50";
+        div.innerHTML = `
+          <img src="${p.dataUrl}" class="w-full h-16 object-cover" />
+          <button type="button" data-idx="${idx}" class="rm-photo absolute top-0.5 right-0.5 bg-red-600 text-white rounded-full w-4 h-4 text-[10px] leading-none flex items-center justify-center">&times;</button>
+          <input type="text" data-idx="${idx}" value="${p.caption}" class="cap-photo w-full text-[10px] px-1 py-0.5 border-t border-slate-200" />
+        `;
+        grid.appendChild(div);
+      });
+      grid.querySelectorAll(".rm-photo").forEach(btn => {
+        btn.onclick = () => { attachedPhotos.splice(Number(btn.dataset.idx), 1); renderPhotoGrid(); };
+      });
+      grid.querySelectorAll(".cap-photo").forEach(inp => {
+        inp.oninput = () => { attachedPhotos[Number(inp.dataset.idx)].caption = inp.value; };
+      });
+    }
+
+    // Collect Form Data
+    function collectFormData() {
+      const bodenArten = Array.from(document.querySelectorAll(".boden-chk:checked")).map(c => c.value);
+      const sonst = document.getElementById("bodenSonstiges").value.trim();
+      if (sonst) bodenArten.push(sonst);
+
+      const checks = CHECK_ITEMS.map(item => {
+        const status = document.querySelector(`input[name="chk_${item.id}"]:checked`)?.value || "ok";
+        const note = document.getElementById(`note_${item.id}`).value.trim();
+        return { id: item.id, title: item.title, desc: item.desc, status, note };
+      });
+
+      return {
+        id: editingId || `prot_${Date.now()}`,
+        updatedAt: new Date().toISOString(),
+        protokollNr: document.getElementById("protokollNr").value.trim(),
+        uebergabeDatum: document.getElementById("uebergabeDatum").value,
+        uebergabeZeit: document.getElementById("uebergabeZeit").value,
+        mieterGesellschaft: document.getElementById("mieterGesellschaft").value.trim(),
+        mieterKontakt: document.getElementById("mieterKontakt").value.trim(),
+        mieterTelMail: document.getElementById("mieterTelMail").value.trim(),
+        vermieterFirma: document.getElementById("vermieterFirma").value.trim(),
+        vermieterKontakt: document.getElementById("vermieterKontakt").value.trim(),
+        vermieterTelMail: document.getElementById("vermieterTelMail").value.trim(),
+        standortAdresse: document.getElementById("standortAdresse").value.trim(),
+        stellplatzInfo: document.getElementById("stellplatzInfo").value.trim(),
+        vertragVom: document.getElementById("vertragVom").value,
+        kuendigungVom: document.getElementById("kuendigungVom").value,
+        vertragsende: document.getElementById("vertragsende").value,
+        bodenArten,
+        checks,
+        schluesselAnzahl: document.getElementById("schluesselAnzahl").value.trim(),
+        schluesselStatus: document.getElementById("schluesselStatus").value,
+        codesAnzahl: document.getElementById("codesAnzahl").value.trim(),
+        codesStatus: document.getElementById("codesStatus").value,
+        zaehlerStand: document.getElementById("zaehlerStand").value.trim(),
+        zaehlerNr: document.getElementById("zaehlerNr").value.trim(),
+        maengelGesamt: document.querySelector('input[name="maengelGesamt"]:checked')?.value || "keine",
+        nachbesserungFrist: document.getElementById("nachbesserungFrist").value,
+        maengelDetails: document.getElementById("maengelDetails").value.trim(),
+        kautionStatus: document.getElementById("kautionStatus").value,
+        kautionBetrag: document.getElementById("kautionBetrag").value.trim(),
+        ortDatumMieter: document.getElementById("ortDatumMieter").value.trim(),
+        nameDruckMieter: document.getElementById("nameDruckMieter").value.trim(),
+        sigMieter: sigCanvasMieter.toDataURL("image/png"),
+        ortDatumVermieter: document.getElementById("ortDatumVermieter").value.trim(),
+        nameDruckVermieter: document.getElementById("nameDruckVermieter").value.trim(),
+        sigVermieter: sigCanvasVermieter.toDataURL("image/png"),
+        photos: attachedPhotos
+      };
+    }
+
+    // Render TEXAID Red-Framed Logo as PNG for jsPDF
+    function getTexaidLogoPng() {
+      const c = document.createElement("canvas");
+      c.width = 480;
+      c.height = 140;
+      const ctx = c.getContext("2d");
+      ctx.fillStyle = "#E30613";
+      ctx.fillRect(0, 0, c.width, c.height);
+      ctx.strokeStyle = "#FFFFFF";
+      ctx.lineWidth = 6;
+      ctx.strokeRect(8, 8, c.width - 16, c.height - 16);
+      ctx.fillStyle = "#FFFFFF";
+      ctx.font = "900 76px Arial, Helvetica, sans-serif";
+      ctx.textAlign = "center";
+      ctx.textBaseline = "middle";
+      ctx.fillText("TEXAID", c.width / 2, c.height / 2 + 4);
+      return c.toDataURL("image/png");
+    }
+
+    function fmtDateDe(iso) {
+      if (!iso) return "—";
+      const parts = iso.split("-");
+      return parts.length === 3 ? `${parts[2]}.${parts[1]}.${parts[0]}` : iso;
+    }
+
+    // Generate 1-Page DIN A4 PDF (Signatures guaranteed on Page 1)
+    function buildPdfDoc(data) {
+      const { jsPDF } = window.jspdf;
+      const doc = new jsPDF({ orientation: "portrait", unit: "mm", format: "a4" });
+      const margin = 12;
+      const pageW = 210;
+      const contentW = pageW - margin * 2;
+      let y = 11;
+
+      // Header
+      doc.setFont("helvetica", "bold");
+      doc.setFontSize(15);
+      doc.setTextColor(15, 23, 42);
+      doc.text("ÜBERGABEPROTOKOLL", margin, y + 5);
+
+      doc.setFont("helvetica", "normal");
+      doc.setFontSize(8.5);
+      doc.setTextColor(100, 116, 139);
+      doc.text("Rückgabe von Wechselbrücken-Stellplätzen nach Kündigung", margin, y + 10);
+
+      const logoPng = getTexaidLogoPng();
+      doc.addImage(logoPng, "PNG", pageW - margin - 38, y - 1, 38, 11);
+
+      y += 13;
+      doc.setDrawColor(227, 6, 19);
+      doc.setLineWidth(0.7);
+      doc.line(margin, y, pageW - margin, y);
+      y += 4.5;
+
+      // Meta line
+      doc.setFont("helvetica", "bold");
+      doc.setFontSize(8);
+      doc.setTextColor(30, 41, 59);
+      doc.text(`Protokoll-Nr.: ${data.protokollNr || "—"}`, margin, y);
+      doc.text(`Übergabedatum: ${fmtDateDe(data.uebergabeDatum)}`, margin + 72, y);
+      doc.text(`Uhrzeit: ${data.uebergabeZeit || "—"} Uhr`, margin + 138, y);
+      y += 5;
+
+      const drawSectionHeader = (title) => {
+        doc.setFillColor(248, 250, 252);
+        doc.rect(margin, y, contentW, 5.5, "F");
+        doc.setDrawColor(227, 6, 19);
+        doc.setLineWidth(0.4);
+        doc.line(margin, y + 5.5, pageW - margin, y + 5.5);
+        doc.setFont("helvetica", "bold");
+        doc.setFontSize(8.5);
+        doc.setTextColor(227, 6, 19);
+        doc.text(title, margin + 1.5, y + 4);
+        y += 7;
+      };
+
+      // Section 1
+      drawSectionHeader("1. Vertragsparteien & Standortdaten");
+      doc.setFontSize(7.8);
+      doc.setTextColor(30, 41, 59);
+
+      const halfW = (contentW - 3) / 2;
+      doc.setDrawColor(203, 213, 225);
+      doc.setLineWidth(0.25);
+      doc.rect(margin, y, halfW, 18);
+      doc.rect(margin + halfW + 3, y, halfW, 18);
+
+      doc.setFont("helvetica", "bold");
+      doc.text("Mieterin (TEXAID):", margin + 2, y + 4);
+      doc.setFont("helvetica", "normal");
+      doc.text(data.mieterGesellschaft || "TEXAID", margin + 2, y + 8.5);
+      doc.text(`Kontakt: ${data.mieterKontakt || "—"}`, margin + 2, y + 12.5);
+      doc.text(`Tel/Mail: ${data.mieterTelMail || "—"}`, margin + 2, y + 16.5);
+
+      const rx = margin + halfW + 5;
+      doc.setFont("helvetica", "bold");
+      doc.text("Vermieter / Eigentümer:", rx, y + 4);
+      doc.setFont("helvetica", "normal");
+      doc.text(data.vermieterFirma || "—", rx, y + 8.5);
+      doc.text(`Kontakt: ${data.vermieterKontakt || "—"}`, rx, y + 12.5);
+      doc.text(`Tel/Mail: ${data.vermieterTelMail || "—"}`, rx, y + 16.5);
+      y += 20;
+
+      doc.rect(margin, y, contentW, 15);
+      doc.setFont("helvetica", "bold");
+      doc.text("Standort / Objekt:", margin + 2, y + 4.2);
+      doc.setFont("helvetica", "normal");
+      doc.text(`${data.standortAdresse || "—"}  |  Stellplatz/Fläche: ${data.stellplatzInfo || "—"}`, margin + 32, y + 4.2);
+
+      doc.setFont("helvetica", "bold");
+      doc.text("Vertragsdaten:", margin + 2, y + 9.2);
+      doc.setFont("helvetica", "normal");
+      doc.text(`Vertrag vom: ${fmtDateDe(data.vertragVom)}   |   Kündigung vom: ${fmtDateDe(data.kuendigungVom)}   |   Vertragsende: ${fmtDateDe(data.vertragsende)}`, margin + 32, y + 9.2);
+
+      doc.setFont("helvetica", "bold");
+      doc.text("Flächenbefestigung:", margin + 2, y + 13.8);
+      doc.setFont("helvetica", "normal");
+      doc.text(data.bodenArten.length ? data.bodenArten.join(", ") : "Keine Angabe", margin + 32, y + 13.8);
+      y += 18;
+
+      // Section 2
+      drawSectionHeader("2. Zustandsprüfung, Räumung & Mängelfeststellung");
+      doc.setFillColor(30, 41, 59);
+      doc.rect(margin, y, contentW, 5.5, "F");
+      doc.setFont("helvetica", "bold");
+      doc.setFontSize(7.5);
+      doc.setTextColor(255, 255, 255);
+      doc.text("Prüfpunkt", margin + 2, y + 3.8);
+      doc.text("OK", margin + 96, y + 3.8);
+      doc.text("Mangel", margin + 106, y + 3.8);
+      doc.text("Feststellungen / Bemerkungen", margin + 120, y + 3.8);
+      y += 5.5;
+
+      data.checks.forEach((chk, i) => {
+        const rowH = 7.2;
+        if (i % 2 === 1) {
+          doc.setFillColor(248, 250, 252);
+          doc.rect(margin, y, contentW, rowH, "F");
+        }
+        doc.setDrawColor(226, 232, 240);
+        doc.rect(margin, y, contentW, rowH);
+
+        doc.setFont("helvetica", "bold");
+        doc.setFontSize(7.4);
+        doc.setTextColor(15, 23, 42);
+        doc.text(chk.title, margin + 2, y + 3.2);
+
+        doc.setFont("helvetica", "normal");
+        doc.setFontSize(6.4);
+        doc.setTextColor(100, 116, 139);
+        doc.text(chk.desc.substring(0, 72), margin + 2, y + 6.1);
+
+        doc.setFont("helvetica", "bold");
+        doc.setFontSize(8);
+        doc.setTextColor(chk.status === "ok" ? 5 : 227, chk.status === "ok" ? 150 : 6, chk.status === "ok" ? 105 : 19);
+        doc.text(chk.status === "ok" ? "[X]" : "[  ]", margin + 95.5, y + 4.8);
+        doc.text(chk.status === "mangel" ? "[X]" : "[  ]", margin + 107.5, y + 4.8);
+
+        doc.setFont("helvetica", "normal");
+        doc.setFontSize(7.2);
+        doc.setTextColor(30, 41, 59);
+        doc.text((chk.note || "—").substring(0, 45), margin + 120, y + 4.8);
+        y += rowH;
+      });
+      y += 3;
+
+      // Section 3
+      drawSectionHeader("3. Schlüssel, Zugangsmittel & Verbrauchsstände");
+      doc.setDrawColor(203, 213, 225);
+      doc.rect(margin, y, contentW, 13);
+      doc.setFontSize(7.5);
+      doc.setTextColor(30, 41, 59);
+      doc.setFont("helvetica", "bold");
+      doc.text("Schlüssel / Transponder:", margin + 2, y + 4.2);
+      doc.setFont("helvetica", "normal");
+      doc.text(`${data.schluesselAnzahl || "—"} (${data.schluesselStatus})`, margin + 42, y + 4.2);
+
+      doc.setFont("helvetica", "bold");
+      doc.text("Codes / Fernbedienung:", margin + 2, y + 8.4);
+      doc.setFont("helvetica", "normal");
+      doc.text(`${data.codesAnzahl || "—"} (${data.codesStatus})`, margin + 42, y + 8.4);
+
+      doc.setFont("helvetica", "bold");
+      doc.text("Strom- / Wasserzähler:", margin + 2, y + 12.2);
+      doc.setFont("helvetica", "normal");
+      doc.text(`Stand: ${data.zaehlerStand || "—"}  |  Zähler-Nr.: ${data.zaehlerNr || "—"}`, margin + 42, y + 12.2);
+      y += 16;
+
+      // Section 4
+      drawSectionHeader("4. Mängelbeseitigung, Sicherheit & Schlussbestimmungen");
+      doc.rect(margin, y, contentW, 23);
+      doc.setFontSize(7.4);
+      doc.setFont("helvetica", "bold");
+      doc.text("Mängelstatus:", margin + 2, y + 4);
+      doc.setFont("helvetica", "normal");
+      const mText = data.maengelGesamt === "keine"
+        ? "Keine Mängel festgestellt – vertragsgemäße Rücknahme."
+        : `Mängelbeseitigung durch TEXAID bis ${fmtDateDe(data.nachbesserungFrist)}: ${data.maengelDetails || ""}`;
+      doc.text(mText.substring(0, 105), margin + 26, y + 4);
+
+      doc.setFont("helvetica", "bold");
+      doc.text("Mietsicherheit:", margin + 2, y + 8.5);
+      doc.setFont("helvetica", "normal");
+      doc.text(`${data.kautionStatus}${data.kautionBetrag ? " (" + data.kautionBetrag + " EUR)" : ""}   |   Beweisfotos: ${data.photos.length} Stk.`, margin + 26, y + 8.5);
+
+      doc.setFont("helvetica", "bold");
+      doc.text("Schlussklausel:", margin + 2, y + 13.2);
+      doc.setFont("helvetica", "normal");
+      doc.setFontSize(7);
+      const klauselLines = doc.splitTextToSize(
+        "Mit Unterzeichnung dieses Protokolls bestätigt der Vermieter die ordnungsgemäße Rückgabe des Mietobjekts. Vorbehaltlich der oben ausdrücklich aufgeführten Mängel bestehen keine weiteren Ansprüche des Vermieters aus dem Mietverhältnis wegen des Zustands der Mietsache.",
+        contentW - 28
+      );
+      doc.text(klauselLines, margin + 26, y + 13.2);
+      y += 26;
+
+      // Section 5: Signatures on Page 1
+      drawSectionHeader("5. Ort, Datum & rechtsverbindliche Unterschriften");
+      const sigBoxH = 34;
+      doc.setDrawColor(148, 163, 184);
+      doc.rect(margin, y, halfW, sigBoxH);
+      doc.rect(margin + halfW + 3, y, halfW, sigBoxH);
+
+      doc.setFont("helvetica", "bold");
+      doc.setFontSize(7.8);
+      doc.setTextColor(15, 23, 42);
+      doc.text("Für die Mieterin (TEXAID)", margin + 2, y + 4.2);
+      doc.text("Für den Vermieter / Eigentümer", rx, y + 4.2);
+
+      doc.setFont("helvetica", "normal");
+      doc.setFontSize(7.2);
+      doc.text(`Ort, Datum: ${data.ortDatumMieter || "—"}`, margin + 2, y + 8.5);
+      doc.text(`Ort, Datum: ${data.ortDatumVermieter || "—"}`, rx, y + 8.5);
+
+      if (data.sigMieter) {
+        try { doc.addImage(data.sigMieter, "PNG", margin + 4, y + 10, 58, 15); } catch {}
+      }
+      if (data.sigVermieter) {
+        try { doc.addImage(data.sigVermieter, "PNG", rx + 2, y + 10, 58, 15); } catch {}
+      }
+
+      doc.line(margin + 2, y + 27, margin + halfW - 2, y + 27);
+      doc.line(rx, y + 27, margin + contentW - 2, y + 27);
+
+      doc.setFontSize(7);
+      doc.text(`Name: ${data.nameDruckMieter || "—"}`, margin + 2, y + 31.2);
+      doc.text(`Name: ${data.nameDruckVermieter || "—"}`, rx, y + 31.2);
+
+      // Page 2+: Photos
+      if (data.photos && data.photos.length > 0) {
+        doc.addPage();
+        let py = 15;
+        doc.setFont("helvetica", "bold");
+        doc.setFontSize(12);
+        doc.setTextColor(227, 6, 19);
+        doc.text(`Fotodokumentation zum Übergabeprotokoll ${data.protokollNr}`, margin, py);
+        py += 8;
+
+        data.photos.forEach((photo, idx) => {
+          if (py > 220) {
+            doc.addPage();
+            py = 15;
+          }
+          try {
+            doc.addImage(photo.dataUrl, "JPEG", margin, py, 85, 58);
+          } catch {}
+          doc.setFont("helvetica", "bold");
+          doc.setFontSize(8.5);
+          doc.setTextColor(30, 41, 59);
+          doc.text(`Foto ${idx + 1}: ${photo.caption || "Dokumentation"}`, margin + 90, py + 8);
+          py += 64;
+        });
+      }
+
+      return doc;
+    }
+
+    // Preview PDF
+    document.getElementById("btnPreviewPdf").addEventListener("click", () => {
+      const data = collectFormData();
+      const doc = buildPdfDoc(data);
+      doc.save(`${data.protokollNr || "TEXAID_Uebergabeprotokoll"}_Vorschau.pdf`);
+    });
+
+    // Save to Firebase + Download PDF
+    document.getElementById("btnSaveAndPdf").addEventListener("click", async () => {
+      const data = collectFormData();
+      if (!data.standortAdresse || !data.vermieterFirma) {
+        alert("Bitte fülle mindestens Vermieter und Standortadresse aus.");
+        return;
+      }
+      try {
+        await set(ref(db, `texaid_uebergabeprotokolle/archiv/${data.id}`), data);
+        saveLocalBackup(data);
+        const doc = buildPdfDoc(data);
+        doc.save(`${data.protokollNr}_${data.standortAdresse.replace(/[^a-zA-Z0-9äöüÄÖÜß]/g, "_").substring(0, 25)}.pdf`);
+        editingId = null;
+        alert("Protokoll wurde im gemeinsamen Cloud-Archiv gespeichert und als PDF heruntergeladen!");
+      } catch (err) {
+        console.error(err);
+        saveLocalBackup(data);
+        const doc = buildPdfDoc(data);
+        doc.save(`${data.protokollNr}.pdf`);
+        alert("Hinweis: Cloud-Speicherung fehlgeschlagen (prüfe ggf. die Firebase RTDB-URL oben). Das Protokoll wurde lokal gesichert und als PDF erstellt.");
+      }
+    });
+
+    // Local Backup Fallback
+    function saveLocalBackup(item) {
+      const list = JSON.parse(localStorage.getItem("texaid_local_archive") || "[]");
+      const idx = list.findIndex(x => x.id === item.id);
+      if (idx >= 0) list[idx] = item; else list.unshift(item);
+      localStorage.setItem("texaid_local_archive", JSON.stringify(list));
+    }
+
+    // Firebase Live Listener
+    function connectFirebaseListener() {
+      const dot = document.getElementById("syncDot");
+      const label = document.getElementById("syncLabel");
+      try {
+        const archiveRef = ref(db, "texaid_uebergabeprotokolle/archiv");
+        onValue(archiveRef, (snapshot) => {
+          const val = snapshot.val();
+          archivedRecords = val ? Object.values(val).sort((a, b) => (b.updatedAt || "").localeCompare(a.updatedAt || "")) : [];
+          dot.className = "w-2.5 h-2.5 rounded-full bg-emerald-400";
+          label.textContent = "Cloud-Archiv Live";
+          renderArchiveTable();
+        }, (error) => {
+          console.warn("Firebase RTDB error:", error);
+          dot.className = "w-2.5 h-2.5 rounded-full bg-amber-300";
+          label.textContent = "RTDB prüfen (Klick)";
+          archivedRecords = JSON.parse(localStorage.getItem("texaid_local_archive") || "[]");
+          renderArchiveTable();
+        });
+      } catch (e) {
+        dot.className = "w-2.5 h-2.5 rounded-full bg-amber-300";
+        label.textContent = "Offline-Modus";
+      }
+    }
+    connectFirebaseListener();
+
+    // Render Archive Table
+    function renderArchiveTable() {
+      const q = document.getElementById("archiveSearch").value.toLowerCase().trim();
+      const filtered = archivedRecords.filter(r =>
+        (r.protokollNr || "").toLowerCase().includes(q) ||
+        (r.standortAdresse || "").toLowerCase().includes(q) ||
+        (r.vermieterFirma || "").toLowerCase().includes(q)
+      );
+      document.getElementById("archiveBadge").textContent = archivedRecords.length;
+      const tbody = document.getElementById("archiveTableBody");
+      const empty = document.getElementById("archiveEmpty");
+      tbody.innerHTML = "";
+      empty.style.display = filtered.length ? "none" : "block";
+
+      filtered.forEach(rec => {
+        const tr = document.createElement("tr");
+        tr.className = "hover:bg-slate-50";
+        const isOk = rec.maengelGesamt === "keine";
+        tr.innerHTML = `
+          <td class="p-2.5 font-mono font-semibold text-xs">${rec.protokollNr || "—"}</td>
+          <td class="p-2.5 text-xs">${fmtDateDe(rec.uebergabeDatum)}</td>
+          <td class="p-2.5 text-xs font-medium">${rec.standortAdresse || "—"}<div class="text-[11px] text-slate-400">${rec.stellplatzInfo || ""}</div></td>
+          <td class="p-2.5 text-xs">${rec.vermieterFirma || "—"}</td>
+          <td class="p-2.5 text-xs">
+            <span class="px-2 py-0.5 rounded-full text-[11px] font-semibold ${isOk ? "bg-emerald-100 text-emerald-800" : "bg-red-100 text-red-800"}">
+              ${isOk ? "Mängelfrei" : "Nachbesserung"}
+            </span>
+          </td>
+          <td class="p-2.5 text-right space-x-1.5 whitespace-nowrap">
+            <button type="button" data-id="${rec.id}" class="dl-pdf bg-[#E30613] hover:bg-red-700 text-white px-2.5 py-1 rounded text-[11px] font-semibold">PDF</button>
+            <button type="button" data-id="${rec.id}" class="load-rec bg-slate-200 hover:bg-slate-300 text-slate-800 px-2.5 py-1 rounded text-[11px] font-semibold">Laden</button>
+            <button type="button" data-id="${rec.id}" class="del-rec text-slate-400 hover:text-red-600 px-1.5 py-1 text-xs" title="Löschen">&times;</button>
+          </td>
+        `;
+        tbody.appendChild(tr);
+      });
+
+      tbody.querySelectorAll(".dl-pdf").forEach(btn => {
+        btn.onclick = () => {
+          const rec = archivedRecords.find(r => r.id === btn.dataset.id);
+          if (rec) buildPdfDoc(rec).save(`${rec.protokollNr || "Protokoll"}.pdf`);
+        };
+      });
+      tbody.querySelectorAll(".load-rec").forEach(btn => {
+        btn.onclick = () => {
+          const rec = archivedRecords.find(r => r.id === btn.dataset.id);
+          if (rec) loadRecordIntoForm(rec);
+        };
+      });
+      tbody.querySelectorAll(".del-rec").forEach(btn => {
+        btn.onclick = async () => {
+          if (!confirm("Dieses Protokoll wirklich aus dem Cloud-Archiv löschen?")) return;
+          await remove(ref(db, `texaid_uebergabeprotokolle/archiv/${btn.dataset.id}`));
+        };
+      });
+    }
+
+    document.getElementById("archiveSearch").addEventListener("input", renderArchiveTable);
+
+    function loadRecordIntoForm(rec) {
+      editingId = rec.id;
+      document.getElementById("protokollNr").value = rec.protokollNr || "";
+      document.getElementById("uebergabeDatum").value = rec.uebergabeDatum || "";
+      document.getElementById("uebergabeZeit").value = rec.uebergabeZeit || "";
+      document.getElementById("mieterGesellschaft").value = rec.mieterGesellschaft || "";
+      document.getElementById("mieterKontakt").value = rec.mieterKontakt || "";
+      document.getElementById("mieterTelMail").value = rec.mieterTelMail || "";
+      document.getElementById("vermieterFirma").value = rec.vermieterFirma || "";
+      document.getElementById("vermieterKontakt").value = rec.vermieterKontakt || "";
+      document.getElementById("vermieterTelMail").value = rec.vermieterTelMail || "";
+      document.getElementById("standortAdresse").value = rec.standortAdresse || "";
+      document.getElementById("stellplatzInfo").value = rec.stellplatzInfo || "";
+      document.getElementById("vertragVom").value = rec.vertragVom || "";
+      document.getElementById("kuendigungVom").value = rec.kuendigungVom || "";
+      document.getElementById("vertragsende").value = rec.vertragsende || "";
+      document.getElementById("schluesselAnzahl").value = rec.schluesselAnzahl || "";
+      document.getElementById("schluesselStatus").value = rec.schluesselStatus || "Vollständig zurückgegeben";
+      document.getElementById("codesAnzahl").value = rec.codesAnzahl || "";
+      document.getElementById("codesStatus").value = rec.codesStatus || "Bestätigt / gelöscht";
+      document.getElementById("zaehlerStand").value = rec.zaehlerStand || "";
+      document.getElementById("zaehlerNr").value = rec.zaehlerNr || "";
+      document.getElementById("nachbesserungFrist").value = rec.nachbesserungFrist || "";
+      document.getElementById("maengelDetails").value = rec.maengelDetails || "";
+      document.getElementById("kautionStatus").value = rec.kautionStatus || "Keine Sicherheit hinterlegt";
+      document.getElementById("kautionBetrag").value = rec.kautionBetrag || "";
+      document.getElementById("ortDatumMieter").value = rec.ortDatumMieter || "";
+      document.getElementById("nameDruckMieter").value = rec.nameDruckMieter || "";
+      document.getElementById("ortDatumVermieter").value = rec.ortDatumVermieter || "";
+      document.getElementById("nameDruckVermieter").value = rec.nameDruckVermieter || "";
+      attachedPhotos = rec.photos ? [...rec.photos] : [];
+      renderPhotoGrid();
+
+      if (rec.checks) {
+        rec.checks.forEach(c => {
+          const rad = document.querySelector(`input[name="chk_${c.id}"][value="${c.status}"]`);
+          if (rad) rad.checked = true;
+          const noteEl = document.getElementById(`note_${c.id}`);
+          if (noteEl) noteEl.value = c.note || "";
+        });
+      }
+      switchTab("form");
+    }
+
+    // Export All as ZIP (PDFs + CSV)
+    document.getElementById("btnExportZip").addEventListener("click", async () => {
+      if (!archivedRecords.length) { alert("Das Archiv ist leer."); return; }
+      const zip = new JSZip();
+      const csvRows = [["Protokoll-Nr", "Datum", "Standort", "Stellplatz", "Vermieter", "Status", "Mängeldetails"].join(";")];
+
+      for (const rec of archivedRecords) {
+        const pdfDoc = buildPdfDoc(rec);
+        const blob = pdfDoc.output("blob");
+        const safeName = `${rec.protokollNr || rec.id}_${(rec.standortAdresse || "Standort").replace(/[^a-zA-Z0-9äöüÄÖÜß]/g, "_").substring(0, 25)}.pdf`;
+        zip.file(safeName, blob);
+        csvRows.push([
+          rec.protokollNr || "",
+          fmtDateDe(rec.uebergabeDatum),
+          `"${(rec.standortAdresse || "").replace(/"/g, '""')}"`,
+          `"${(rec.stellplatzInfo || "").replace(/"/g, '""')}"`,
+          `"${(rec.vermieterFirma || "").replace(/"/g, '""')}"`,
+          rec.maengelGesamt === "keine" ? "Mängelfrei" : "Nachbesserung",
+          `"${(rec.maengelDetails || "").replace(/"/g, '""')}"`
+        ].join(";"));
+      }
+      zip.file("TEXAID_Archiv_Uebersicht.csv", "﻿" + csvRows.join("
+"));
+      const content = await zip.generateAsync({ type: "blob" });
+      const a = document.createElement("a");
+      a.href = URL.createObjectURL(content);
+      a.download = `TEXAID_Uebergabeprotokolle_Archiv_${new Date().toISOString().slice(0, 10)}.zip`;
+      a.click();
+    });
+
+    // Word (.doc) Export
+    document.getElementById("btnDownloadDoc").addEventListener("click", () => {
+      const data = collectFormData();
+      const wordHtml = `
+        <html xmlns:o='urn:schemas-microsoft-com:office:office' xmlns:w='urn:schemas-microsoft-com:office:word' xmlns='http://www.w3.org/TR/REC-html40'>
+        <head><meta charset='utf-8'><title>TEXAID Übergabeprotokoll</title>
+        <style>
+          body { font-family: Calibri, Arial, sans-serif; font-size: 10pt; color: #1e293b; }
+          table { width: 100%; border-collapse: collapse; margin-bottom: 10px; }
+          td, th { border: 1px solid #cbd5e1; padding: 5px 7px; vertical-align: top; }
+          .sec { color: #E30613; font-weight: bold; font-size: 11pt; border-bottom: 2px solid #E30613; margin-top: 10px; margin-bottom: 5px; }
+          .logo { background: #E30613; color: #fff; font-weight: 900; font-size: 18pt; padding: 6px 14px; border: 2px solid #E30613; text-align: center; }
+        </style></head><body>
+        <table style="border:none;"><tr>
+          <td style="border:none;"><h1 style="margin:0;font-size:16pt;">ÜBERGABEPROTOKOLL</h1><div>Rückgabe von Wechselbrücken-Stellplätzen nach Kündigung</div></td>
+          <td style="border:none;text-align:right;width:140px;"><div class="logo">TEXAID</div></td>
+        </tr></table>
+        <p><strong>Protokoll-Nr.:</strong> ${data.protokollNr} &nbsp;&nbsp; <strong>Datum:</strong> ${fmtDateDe(data.uebergabeDatum)} &nbsp;&nbsp; <strong>Uhrzeit:</strong> ${data.uebergabeZeit} Uhr</p>
+        <div class="sec">1. Vertragsparteien & Standortdaten</div>
+        <table>
+          <tr><td width="30%"><strong>Mieterin (TEXAID)</strong></td><td>${data.mieterGesellschaft}<br>Kontakt: ${data.mieterKontakt} | ${data.mieterTelMail}</td></tr>
+          <tr><td><strong>Vermieter</strong></td><td>${data.vermieterFirma}<br>Kontakt: ${data.vermieterKontakt} | ${data.vermieterTelMail}</td></tr>
+          <tr><td><strong>Standort / Stellplatz</strong></td><td>${data.standortAdresse} (${data.stellplatzInfo})</td></tr>
+          <tr><td><strong>Vertrags- & Kündigungsdaten</strong></td><td>Vertrag: ${fmtDateDe(data.vertragVom)} | Kündigung: ${fmtDateDe(data.kuendigungVom)} | Ende: ${fmtDateDe(data.vertragsende)}</td></tr>
+        </table>
+        <div class="sec">2. Zustandsprüfung & Mängelfeststellung</div>
+        <table>
+          <tr style="background:#f1f5f9;"><th>Prüfpunkt</th><th width="60">OK</th><th width="60">Mangel</th><th>Bemerkungen</th></tr>
+          ${data.checks.map(c => `<tr><td><strong>${c.title}</strong><br><small>${c.desc}</small></td><td align="center">${c.status === "ok" ? "☑" : "☐"}</td><td align="center">${c.status === "mangel" ? "☑" : "☐"}</td><td>${c.note}</td></tr>`).join("")}
+        </table>
+        <div class="sec">3. Schlüssel & Zähler</div>
+        <table>
+          <tr><td>Schlüssel/Transponder: ${data.schluesselAnzahl} (${data.schluesselStatus})</td><td>Codes/Sender: ${data.codesAnzahl} (${data.codesStatus})</td><td>Zähler: ${data.zaehlerStand} (Nr.: ${data.zaehlerNr})</td></tr>
+        </table>
+        <div class="sec">4. Schlussbestimmungen</div>
+        <p>${data.maengelGesamt === "keine" ? "Keine Mängel festgestellt – vertragsgemäße Rücknahme." : "Mängelbeseitigung bis " + fmtDateDe(data.nachbesserungFrist) + ": " + data.maengelDetails}</p>
+        <p><strong>Abgeltungsklausel:</strong> Mit Unterzeichnung dieses Protokolls bestätigt der Vermieter die ordnungsgemäße Rückgabe des Mietobjekts. Vorbehaltlich der oben ausdrücklich aufgeführten Mängel bestehen keine weiteren Ansprüche des Vermieters aus dem Mietverhältnis wegen des Zustands der Mietsache.</p>
+        <div class="sec">5. Unterschriften</div>
+        <table>
+          <tr><td width="50%"><strong>Für die Mieterin (TEXAID)</strong><br>Ort, Datum: ${data.ortDatumMieter}<br><br><br>___________________________<br>${data.nameDruckMieter}</td>
+          <td width="50%"><strong>Für den Vermieter</strong><br>Ort, Datum: ${data.ortDatumVermieter}<br><br><br>___________________________<br>${data.nameDruckVermieter}</td></tr>
+        </table></body></html>
+      `;
+      const blob = new Blob(["﻿", wordHtml], { type: "application/msword" });
+      const a = document.createElement("a");
+      a.href = URL.createObjectURL(blob);
+      a.download = `${data.protokollNr || "TEXAID_Uebergabeprotokoll"}.doc`;
+      a.click();
+    });
+
+    // Navigation & Modals
+    function switchTab(tab) {
+      const isForm = tab === "form";
+      document.getElementById("viewForm").classList.toggle("hidden", !isForm);
+      document.getElementById("viewArchive").classList.toggle("hidden", isForm);
+      document.getElementById("tabFormBtn").className = isForm
+        ? "px-3 py-1.5 rounded-md bg-white text-[#E30613] shadow-sm transition"
+        : "px-3 py-1.5 rounded-md text-white hover:bg-white/10 transition";
+      document.getElementById("tabArchiveBtn").className = !isForm
+        ? "px-3 py-1.5 rounded-md bg-white text-[#E30613] shadow-sm transition flex items-center gap-1.5"
+        : "px-3 py-1.5 rounded-md text-white hover:bg-white/10 transition flex items-center gap-1.5";
+    }
+    document.getElementById("tabFormBtn").onclick = () => switchTab("form");
+    document.getElementById("tabArchiveBtn").onclick = () => switchTab("archive");
+
+    document.getElementById("btnResetForm").onclick = () => {
+      if (!confirm("Formular wirklich zurücksetzen?")) return;
+      editingId = null;
+      attachedPhotos = [];
+      renderPhotoGrid();
+      document.querySelectorAll("#viewForm input[type='text'], #viewForm textarea").forEach(el => {
+        if (el.id !== "mieterGesellschaft") el.value = "";
+      });
+      sigCanvasMieter.getContext("2d").clearRect(0, 0, sigCanvasMieter.width, sigCanvasMieter.height);
+      sigCanvasVermieter.getContext("2d").clearRect(0, 0, sigCanvasVermieter.width, sigCanvasVermieter.height);
+      initDefaults();
+    };
+
+    // Firebase URL Settings Modal
+    const dbModal = document.getElementById("dbModal");
+    document.getElementById("btnDbSettings").onclick = () => {
+      document.getElementById("inputDbUrl").value = currentDbUrl;
+      document.getElementById("dbModalStatus").textContent = `Aktive Datenbank-URL: ${currentDbUrl}`;
+      dbModal.classList.remove("hidden");
+      dbModal.classList.add("flex");
+    };
+    document.getElementById("closeDbModal").onclick = () => {
+      dbModal.classList.add("hidden");
+      dbModal.classList.remove("flex");
+    };
+    document.querySelectorAll(".preset-url").forEach(btn => {
+      btn.onclick = () => { document.getElementById("inputDbUrl").value = btn.dataset.url; };
+    });
+    document.getElementById("saveDbUrlBtn").onclick = () => {
+      const val = document.getElementById("inputDbUrl").value.trim().replace(/\/$/, "");
+      if (val) {
+        localStorage.setItem("texaid_rtdb_url", val);
+        location.reload();
+      }
+    };
+  </script>
+</body>
+</html>
